@@ -1,0 +1,1 @@
+cat kopf.html ghs.js stoffe.js stoffe2.js kern.js geraete.js geraete2.js geraete3.js reaktion.js app.js vorlagen.js ui.js > ../index.html; printf '}\n</script>\n</body>\n</html>\n' >> ../index.html; wc -c ../index.html
