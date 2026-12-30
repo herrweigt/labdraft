@@ -62,7 +62,7 @@ function zeichne(i, sw = S.opt.sw) {
   const d = def(i), zu = d.inhalt && i.id > 0 ? geschlossen(i) : [], key = JSON.stringify([i.k, i.p, i.c, i.sx, i.sy, zu, d.inhalt ? [i.r, i.f] : 0, sw, i.c && ['l1', 'l2', 'so', 'gas'].map(q => i.c[q] && stoff(i.c[q].s)?.c), i.p.s && stoff(i.p.s)?.c]);
   const c = cache.get(i.id); if (c && c.key == key) return c;
   const g = new Stift(sw, i, stoff); g.zu = zu; d.z(g, i.p);
-  const n = { key, o: g.o, h: g.h, box: huelle(g.pts.length ? g.pts : [[0, 0]]), marken: g.marken, guss: g.guss, spiegel: g.spiegel, pts: g.pts, innen: g.innen }; cache.set(i.id, n); return n;
+  const n = { key, o: g.o, h: g.h, box: huelle(g.pts.length ? g.pts : [[0, 0]]), marken: g.marken, mst: g.mst, guss: g.guss, spiegel: g.spiegel, pts: g.pts, innen: g.innen }; cache.set(i.id, n); return n;
 }
 const trafo = i => `translate(${f1(i.x)} ${f1(i.y)}) rotate(${f1(i.r)}) scale(${i.f} 1)`;
 function endpunkt(e) { const i = e.i && it(e.i), a = i && anschluss(i, e.p); if (!a) return { q: [e.x || 0, e.y || 0], d: null }; const w = wWinkel(i, a.a) * RAD; return { q: punkt(i, a), d: [Math.cos(w), Math.sin(w)] }; }
@@ -192,7 +192,8 @@ function beschrifte(alle = true) {
   for (const i of dinge) {
     const z = zeichne(i), c = i.c;
     if (c && def(i).inhalt) { if (c.so) rein(nameStoff(c.so.s), i, z.marken.so || [0, 0]); if (c.l1 && z.marken.l1) rein(nameStoff(c.l1.s), i, z.marken.l1); if (c.l2 && z.marken.l2) rein(nameStoff(c.l2.s), i, z.marken.l2); if (c.gas && z.marken.gas) rein(nameStoff(c.gas.s), i, z.marken.gas); }
-    else { if (i.p.gas && i.k != 'flasche') rein(nameStoff(i.p.gas), i, z.marken.gas || [0, 0]); if (i.k == 'hofmann' || i.k == 'mhof') { rein(nameStoff(i.p.gl), i, z.marken.gas, -i.f); rein(nameStoff(i.p.gr), i, z.marken.gas2, i.f); rein(nameStoff(i.p.s), i, z.marken.l1, i.f); } if (z.marken.so) rein(nameStoff(['elektrode', 'flach'].includes(i.k) ? i.p.belag : i.k == 'halbz' ? i.p.m : i.k == 'soxhlet' ? i.p.so : i.p.s), i, z.marken.so); if (z.marken.l1 && i.k != 'hofmann' && i.k != 'mhof') rein(nameStoff(i.k == 'zelle2' ? i.p.s1 : i.p.s), i, z.marken.l1); if (i.k == 'zelle2' && z.marken.l2) rein(nameStoff(i.p.s2), i, z.marken.l2); if (z.marken.trenn) rein(i.p.w == 'mem' ? 'Membran' : 'Diaphragma', i, z.marken.trenn); if (i.p.stoffe) 0; }
+    else if (!z.mst) { if (i.p.gas && i.k != 'flasche') rein(nameStoff(i.p.gas), i, z.marken.gas || [0, 0]); if (i.k == 'hofmann' || i.k == 'mhof') { rein(nameStoff(i.p.gl), i, z.marken.gas, -i.f); rein(nameStoff(i.p.gr), i, z.marken.gas2, i.f); rein(nameStoff(i.p.s), i, z.marken.l1, i.f); } if (z.marken.so) rein(nameStoff(['elektrode', 'flach'].includes(i.k) ? i.p.belag : i.k == 'halbz' ? i.p.m : i.k == 'soxhlet' ? i.p.so : i.p.s), i, z.marken.so); if (z.marken.l1 && i.k != 'hofmann' && i.k != 'mhof') rein(nameStoff(i.k == 'zelle2' ? i.p.s1 : i.p.s), i, z.marken.l1); if (i.k == 'zelle2' && z.marken.l2) rein(nameStoff(i.p.s2), i, z.marken.l2); if (z.marken.trenn) rein(i.p.w == 'mem' ? 'Membran' : 'Diaphragma', i, z.marken.trenn); if (i.p.stoffe) 0; }
+    for (const [s, q] of z.mst || []) if (s) rein(nameStoff(s), i, q);
     if (!alle || STUMM.has(i.k)) continue;
     const links = welt(i, (z.box[0] + z.box[2]) / 2, (z.box[1] + z.box[3]) / 2)[0] < cx; let q;
     if (z.innen) { const y = z.box[1] + (z.box[3] - z.box[1]) * .3, s = strecken(z.innen, y); q = s.length ? [links == (i.f > 0) ? s[0][0] : s[s.length - 1][1], y] : [z.box[2], y]; }

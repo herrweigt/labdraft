@@ -2,13 +2,14 @@
 
 Versuchsaufbauten für den Chemieunterricht zeichnen: im Browser, ohne Konto und ohne Installation.
 
-**Starten:** https://herrweigt.github.io/labdraft/ (sobald GitHub Pages eingeschaltet ist) oder `index.html` herunterladen und doppelklicken.
+**Starten:** https://herrweigt.github.io/labdraft/ oder `index.html` herunterladen und doppelklicken.
 
 ## Was es kann
 
-- Rund 190 Geräte, nach Aufgabe sortiert und durchsuchbar, darunter Microscale, Elektrochemie und Analytik
+- Über 200 Geräte, nach Aufgabe sortiert und durchsuchbar, darunter Microscale, Elektrochemie und Analytik
 - Über 220 Stoffe mit Formel, Farbe und Aggregatzustand, dazu eigene Stoffe
 - Feststoffe als Pulver, Späne, Granulat, Brocken, Band, Draht, Blech oder Wolle
+- Flache Geräte von der Seite und von oben, mit einem Klick umschaltbar
 - Passende Geräte rasten ein und bewegen sich danach gemeinsam
 - Flüssigkeiten bleiben beim Kippen waagerecht und laufen aus offenen Gefäßen aus
 - Größe über die Ecken ziehen oder in Millimetern eingeben
@@ -18,13 +19,9 @@ Versuchsaufbauten für den Chemieunterricht zeichnen: im Browser, ohne Konto und
 
 ## Bedienung
 
-Gerät links anklicken oder in die Zeichnung ziehen. Nah am passenden Anschluss rastet es ein; mit gedrückter Alt-Taste nicht. Ein Klick auf ein Gerät zeigt rechts Inhalt, Maße und Einstellungen. „Vorlagen“ enthält 32 fertige Aufbauten zum Abwandeln.
+Gerät links anklicken oder in die Zeichnung ziehen. Nah am passenden Anschluss rastet es ein; mit gedrückter Alt-Taste nicht. Ein Klick auf ein Gerät zeigt rechts Inhalt, Maße und Einstellungen. „Vorlagen“ enthält 33 fertige Aufbauten zum Abwandeln.
 
 Zeichnungen liegen nur im eigenen Browser. Zum Weitergeben oder Sichern im Exportmenü als Datei speichern.
-
-## GitHub Pages einschalten
-
-Settings → Pages → „Deploy from a branch“ → Branch `main`, Ordner `/ (root)` → Save.
 
 ## Ändern
 
