@@ -17,7 +17,7 @@ function vonOben(g, r, gewoelbt) {
   if (so) { const R = r * .96 * Math.sqrt(c.so.v / 100), k = klecks(R, 7); g.fest(k, -1e4, c.so.form || 'pulver', so, null, 17); g.marken.so = [-R * .4, R * .3]; }
   if (st && c.blasen) for (let i = 0; i < 26; i++) { const a = z() * 6.28, d = rl * .9 * Math.sqrt(z()); g.c(d * Math.cos(a), d * Math.sin(a), 1.6 + z() * 2.4, { korn: 1, f: '#fff', w: .9, s: g.sw ? '#000' : ton(st.c, -.45), hit: false }); }
 }
-const oben = (id, n, k, b, o = {}) => ger(id, n + ' (von oben)', k, 1, { inhalt: 1, oben: o.w ? 'w' : 'z', p: { b }, ui: { b: num('Durchmesser', 14, 360) }, an: p => o.platz ? [A('l', 'platz', -p.b * .16, 0, 180), A('r', 'platz', p.b * .16, 0, 0)] : [], c: o.c || {}, z(g, p) {
+const oben = (id, n, k, b, o = {}) => ger(id, n + ' (von oben)', k, 1, { inhalt: 1, oben: o.w ? 'w' : 'z', p: { b }, ui: { b: num('Durchmesser', 14, 360) }, an: p => o.platz ? [A('l', 'platz', -p.b * .06, 0, 180, { zu: [8 - p.b / 2, 0] }), A('r', 'platz', p.b * .06, 0, 0, { zu: [p.b / 2 - 8, 0] })] : [], c: o.c || {}, z(g, p) {
   const R = p.b / 2; o.vor?.(g, R);
   g.l(kreis(R), { zu: 1, f: g.f(o.porz ? '#e9ecef' : '#eef7fc'), w: 2, s: o.porz ? g.f('#8c98a5', '#000') : g.k });
   const r = R - (o.wand ?? 3); if (o.wand !== 0) g.l(kreis(r), { zu: 1, f: g.f(o.porz ? '#f7f8f9' : '#f6fbfe'), w: .9, hit: false });
@@ -27,7 +27,9 @@ const tuelle = (g, R) => g.l([[-R * .97, -R * .24], [-R - 7, -R * .06], [-R - 7,
 
 ger('objekto', 'Objektträger (von oben)', 0, 1, { p: { b: 76, h: 26, tropfen: 1, dm: 13, s: 'kmno4aq', s2: '', s3: '', s4: '', papier: false, pl: '', so: '', wander: 0, deckglas: false, rand: true },
   ui: { b: num('Länge', 40, 200), h: num('Breite', 14, 80), tropfen: num('Tropfen', 0, 4), dm: num('Tropfengröße', 4, 40), s: ['Tropfen 1', 'stoff', 'l'], s2: ['Tropfen 2 (leer: wie 1)', 'stoff0', 'l'], s3: ['Tropfen 3 (leer: wie 1)', 'stoff0', 'l'], s4: ['Tropfen 4 (leer: wie 1)', 'stoff0', 'l'], papier: ja('Filterpapierstreifen'), pl: ['Papier getränkt mit', 'stoff0', 'l'], so: ['Kristall in der Mitte', 'stoff0', 's'], wander: num('Farbzone wandert (links − / rechts +)', -100, 100), deckglas: ja('Deckglas'), rand: ja('Mattrand') },
-  an: p => [A('l', 'platz', -p.b * .22, 0, 180), A('r', 'platz', p.b * .22, 0, 0)],
+  an: p => { // Schiene vom Rand über den Objektträger, mit Fangpunkt an jedem Tropfen
+    const n = p.tropfen, r = Math.min(p.dm / 2, p.h / 2 - 1), d = Math.max(p.dm * 1.35, (p.b * .72) / n), e = Math.max(p.b / 2 - 6, r + 4), X = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * d + r * .4), x = n ? X[0] : Math.min(9, p.b * .12);
+    return [-1, 1].map(s => A(s < 0 ? 'l' : 'r', 'platz', s * x, 0, s < 0 ? 180 : 0, { zu: [s * e, 0], fang: X.map(q => [(q - x) / (e - x), r * .6 + 8]) })); },
   z(g, p) {
     const B = p.b / 2, H = p.h / 2, r = Math.min(p.dm / 2, H - 1); g.mst = [];
     g.r(-B, -H, p.b, p.h, { r: 1.5, f: g.f('#e3f1f8') }); if (p.rand) g.r(-B + 1.5, -H + 1.5, p.b * .16, p.h - 3, { f: g.f('#cfdde6', '#ddd'), s: 'none', w: 0, hit: false });

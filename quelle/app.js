@@ -54,6 +54,7 @@ function sucheRaste(i, bew) { // bester passender Anschluss in der Nähe
         let t = 0, ct = 0, a, b;
         if (pa.zu) { b = punkt(i, ca, 0); t = lot(e, pa, b); a = punkt(e, pa, t); if (ca.zu) { const m = punkt(i, ca, .3); t = lot(e, pa, m); a = punkt(e, pa, t); ct = lot(i, ca, a); b = punkt(i, ca, ct); } }
         else { a = punkt(e, pa); ct = lot(i, ca, a); b = punkt(i, ca, ct); }
+        for (const [T, w] of pa.fang || []) { const o = punkt(e, pa, T); if (Math.hypot(a[0] - o[0], a[1] - o[1]) < Math.min(w, 0.5 * (pa.fang.length > 1 ? Math.hypot(...[0, 1].map(k => punkt(e, pa, pa.fang[1][0])[k] - punkt(e, pa, pa.fang[0][0])[k])) : 1e9)) * e.sx) { t = T; a = o; break; } }
         let d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d > (ca.t == 'griff' || ca.t == 'backe' ? R * 1.7 : R)) continue;
         if (!FREI[ca.t]) { let w = Math.abs(norm(wWinkel(e, pa.a) + 180 - wWinkel(i, ca.a))); if (ca.bi) w = Math.min(w, 180 - w); if (w > (pa.t == 'auflage' ? 25 : 100)) continue; d += w * .04; }
         if (pa.t == 'auflage' || ca.t == 'auflage') d += 5; if (ca.t == 'griff' || ca.t == 'kegel' ) d += 3;
