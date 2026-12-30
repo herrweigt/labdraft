@@ -17,7 +17,7 @@ function vonOben(g, r, gewoelbt) {
   if (so) { const R = r * .96 * Math.sqrt(c.so.v / 100), k = klecks(R, 7); g.fest(k, -1e4, c.so.form || 'pulver', so, null, 17); g.marken.so = [-R * .4, R * .3]; }
   if (st && c.blasen) for (let i = 0; i < 26; i++) { const a = z() * 6.28, d = rl * .9 * Math.sqrt(z()); g.c(d * Math.cos(a), d * Math.sin(a), 1.6 + z() * 2.4, { korn: 1, f: '#fff', w: .9, s: g.sw ? '#000' : ton(st.c, -.45), hit: false }); }
 }
-const oben = (id, n, k, b, o = {}) => ger(id, n + ' (von oben)', k, 1, { inhalt: 1, oben: o.w ? 'w' : 'z', p: { b }, ui: { b: num('Durchmesser', 14, 360) }, c: o.c || {}, z(g, p) {
+const oben = (id, n, k, b, o = {}) => ger(id, n + ' (von oben)', k, 1, { inhalt: 1, oben: o.w ? 'w' : 'z', p: { b }, ui: { b: num('Durchmesser', 14, 360) }, an: p => o.platz ? [A('l', 'platz', -p.b * .16, 0, 180), A('r', 'platz', p.b * .16, 0, 0)] : [], c: o.c || {}, z(g, p) {
   const R = p.b / 2; o.vor?.(g, R);
   g.l(kreis(R), { zu: 1, f: g.f(o.porz ? '#e9ecef' : '#eef7fc'), w: 2, s: o.porz ? g.f('#8c98a5', '#000') : g.k });
   const r = R - (o.wand ?? 3); if (o.wand !== 0) g.l(kreis(r), { zu: 1, f: g.f(o.porz ? '#f7f8f9' : '#f6fbfe'), w: .9, hit: false });
@@ -27,7 +27,7 @@ const tuelle = (g, R) => g.l([[-R * .97, -R * .24], [-R - 7, -R * .06], [-R - 7,
 
 ger('objekto', 'Objektträger (von oben)', 0, 1, { p: { b: 76, h: 26, tropfen: 1, dm: 13, s: 'kmno4aq', s2: '', s3: '', s4: '', papier: false, pl: '', so: '', wander: 0, deckglas: false, rand: true },
   ui: { b: num('Länge', 40, 200), h: num('Breite', 14, 80), tropfen: num('Tropfen', 0, 4), dm: num('Tropfengröße', 4, 40), s: ['Tropfen 1', 'stoff', 'l'], s2: ['Tropfen 2 (leer: wie 1)', 'stoff0', 'l'], s3: ['Tropfen 3 (leer: wie 1)', 'stoff0', 'l'], s4: ['Tropfen 4 (leer: wie 1)', 'stoff0', 'l'], papier: ja('Filterpapierstreifen'), pl: ['Papier getränkt mit', 'stoff0', 'l'], so: ['Kristall in der Mitte', 'stoff0', 's'], wander: num('Farbzone wandert (links − / rechts +)', -100, 100), deckglas: ja('Deckglas'), rand: ja('Mattrand') },
-  an: p => [A('m', 'pol', -p.b / 2, 0, 180), A('p', 'pol', p.b / 2, 0, 0)],
+  an: p => [A('l', 'platz', -p.b * .22, 0, 180), A('r', 'platz', p.b * .22, 0, 0)],
   z(g, p) {
     const B = p.b / 2, H = p.h / 2, r = Math.min(p.dm / 2, H - 1); g.mst = [];
     g.r(-B, -H, p.b, p.h, { r: 1.5, f: g.f('#e3f1f8') }); if (p.rand) g.r(-B + 1.5, -H + 1.5, p.b * .16, p.h - 3, { f: g.f('#cfdde6', '#ddd'), s: 'none', w: 0, hit: false });
@@ -40,7 +40,7 @@ ger('objekto', 'Objektträger (von oben)', 0, 1, { p: { b: 76, h: 26, tropfen: 1
     if (p.deckglas) { const d = Math.min(p.h - 4, p.b * .5) / 2; g.r(-d, -d, 2 * d, 2 * d, { f: g.f('#ffffff', 'none'), o: g.sw ? 1 : .35, s: 'none', w: 0, hit: false }); g.r(-d, -d, 2 * d, 2 * d, { w: 1, hit: false }); }
   } });
 
-oben('petrio', 'Petrischale', 0, 90, { nach(g, R) { g.l(kreis(R + 2.5), { zu: 1, w: .8, hit: false }); } });
+oben('petrio', 'Petrischale', 0, 90, { platz: 1, nach(g, R) { g.l(kreis(R + 2.5), { zu: 1, w: .8, hit: false }); } });
 oben('kristo', 'Kristallisierschale', 0, 110, { wand: 4, c: { l1: { s: 'wasser', v: 50 } } });
 oben('bechero', 'Becherglas', 0, 90, { wand: 4, c: { l1: { s: 'wasser', v: 50 } }, vor: tuelle });
 oben('uhrglaso', 'Uhrglas', 0, 80, { wand: 0, w: 1, c: { so: { s: 'cuso4w', form: 'pulver', v: 26 } } });
@@ -49,6 +49,14 @@ oben('tiegelo', 'Tiegel', 0, 46, { porz: 1, wand: 5, c: { so: { s: 'mg', form: '
 oben('moersero', 'Mörser mit Pistill', 0, 102, { porz: 1, wand: 8, c: { so: { s: 'cuso4b', form: 'kristalle', v: 30 } }, nach(g, R) { const q = [[R * .1, -R * .1], [R * .95, -R * .85]]; g.l(q, { w: 14 }); g.l(q, { w: 11, s: g.f('#f3f5f6', '#fff'), hit: false }); } });
 
 ger('haufeno', 'Feststoff-Haufen (von oben)', 7, 4, { p: { s: 'zn', form: 'pulver', b: 40 }, ui: { s: fst('Stoff'), form: wahl('Form', FORMEN), b: num('Breite', 6, 200) }, stoffname: 1, z(g, p) { const q = klecks(p.b / 2, 3); g.fest(q, -1e4, p.form, g.stoff(p.s) || STOFFE.zn, null, 21); g.treffer(q, ' stroke="#000" stroke-width="8"'); } });
+
+/* Bleistiftmine: überall leitend, Krokodilklemmen greifen auf ganzer Länge */
+ger('mine', 'Bleistiftmine (Graphitelektrode)', 6, 4, { p: { L: 60, b: 3, belag: '' }, ui: { L: num('Länge', 20, 180), b: num('Dicke', 1, 8, .5), belag: ['Abscheidung an der Spitze', 'stoff0', 's'] },
+  an: p => [A('g', 'griff', -p.L / 2 + 4, 0, 90, { w: p.b, zu: [p.L / 2 - 4, 0] }), A('t', 'spitze', p.L / 2, 0, 0), A('t2', 'spitze', -p.L / 2, 0, 180), A('s', 'stab', -p.L / 2 + 8, 0, 0, { zu: [p.L / 2 - 6, 0] }), A('u', 'boden', 0, p.b / 2, 90)],
+  z(g, p) { const h = p.L / 2, d = p.b / 2; const st = p.belag && g.stoff(p.belag); if (st) { g.fest([[h - p.L * .25, -d - 3.5], [h + 3, -d - 3.5], [h + 3, d + 3.5], [h - p.L * .25, d + 3.5]], -1e4, 'pulver', st, null, 8); g.mst = [[p.belag, [h - p.L * .1, d + 2]]]; } g.r(-h, -d, p.L, p.b, { r: d * .6, f: g.f('#4a5259', '#777'), w: 1 }); if (!g.sw && p.b > 2) g.l([[-h + 3, -d * .35], [h - 3, -d * .35]], { s: '#8d979f', w: .8, hit: false }); } });
+G.mine.auch = [KAT[13]];
+/* Leitende Teile, an die eine Krokodilklemme oder ein Kabel irgendwo greifen kann */
+const LEITER = new Set(['mine', 'elektrode', 'flach', 'draht', 'blech', 'nagel']);
 
 const RINGE = { filz: ['#e8c93a', '#d9588f', '#3f6fd0'], blatt: ['#a9c23f', '#3f8f5a', '#e9b93a'], grau: ['#c4c9ce', '#9aa1a8', '#6d757d'] };
 ger('rundf', 'Rundfilter / Rundfilterchromatogramm (von oben)', 9, 4, { p: { b: 110, art: 'filz', lauf: 80, docht: true, falten: false }, ui: { b: num('Durchmesser', 40, 240), art: wahl('Farbstoffe', { '': 'keine (leerer Filter)', filz: 'schwarzer Filzstift', blatt: 'Blattfarbstoffe', grau: 'Graustufen' }), lauf: num('Laufstrecke in %', 0, 95), docht: ja('Loch mit Docht'), falten: ja('Faltlinien') }, n2: p => p.art ? 'Rundfilterchromatogramm' : 'Rundfilter', z(g, p) {

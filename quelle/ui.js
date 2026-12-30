@@ -22,8 +22,9 @@ const regler = (id, pf, n, v, a, b, s = 1, e = '') => `<div class="feld"><span>$
 const haken = (id, pf, n, v) => `<label class="haken" for="${id}"><input type="checkbox" id="${id}" data-p="${pf}"${v ? ' checked' : ''}><span>${n}</span></label>`;
 const wert = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
 const setzeWert = (o, p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((a, b) => a[b] ??= {}, o)[l] = v; };
+const feldZeigen = () => { if (!finger.size) document.body.classList.toggle('gewaehlt', wahlIds.size > 0); };
 function inspektor() {
-  const E = $('eig'), l = [...wahlIds].map(it).filter(Boolean); document.body.classList.toggle('gewaehlt', l.length > 0);
+  const E = $('eig'), l = [...wahlIds].map(it).filter(Boolean); feldZeigen();
   if (!l.length) {
     const e = etiketten(); E.innerHTML = `<h2>Zeichnung</h2>${feld('ost', 'Stoffe beschriften mit', `<select id="ost" data-opt="st">${optionen({ name: 'Name', formel: 'Formel', beides: 'Name und Formel' }, S.opt.st)}</select>`)}
     <button class="voll haupt" data-tu="beschriften">Alles automatisch beschriften</button><button class="voll" data-tu="stoffeBeschriften">Nur Stoffe beschriften</button>${e.length ? '<button class="voll" data-tu="etikettenWeg">Beschriftung entfernen</button>' : ''}
@@ -109,7 +110,7 @@ async function sichere(blob, name) {
 let vorUrl; async function exportVorschau() { try { const p = await alsPng(); URL.revokeObjectURL(vorUrl); $('xbild').src = vorUrl = URL.createObjectURL(p); } catch { melde('Das Bild konnte nicht erzeugt werden.'); } }
 function oeffneDaten(t) {
   let d; try { d = JSON.parse(t); } catch { } const ok = d && Array.isArray(d.items) && d.items.every(i => i && Number.isFinite(i.id) && (G[i.k] || i.k == 'schlauch' || i.k == 'etikett')); if (!ok) return melde('Das ist keine Versuchsskizze.');
-  const zahl = (v, s) => Number.isFinite(+v) ? +v : s, hx = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#cccccc', ende = e => e?.i ? { i: +e.i, p: String(e.p) } : { x: zahl(e?.x, 0), y: zahl(e?.y, 0) };
+  const zahl = (v, s) => Number.isFinite(+v) ? +v : s, hx = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#cccccc', ende = e => e?.i ? { i: +e.i, p: String(e.p), ...(e.t != null ? { t: Math.max(0, Math.min(1, zahl(e.t, 0))) } : {}) } : { x: zahl(e?.x, 0), y: zahl(e?.y, 0) };
   const n = leer(); n.name = String(d.name || 'Versuchsskizze').slice(0, 120); for (const [k, s] of Object.entries(d.stoffe || {})) if (/^e[\w]+$/.test(k)) n.stoffe[k] = { n: String(s.n).slice(0, 80), f: String(s.f || '').slice(0, 40), z: 'lsg'.includes(s.z) ? s.z : 's', c: hx(s.c), aq: !!s.aq, form: FORMEN[s.form] ? s.form : 'pulver', ghs: (s.ghs || []).map(Number).filter(q => GHS_NAMEN[q]) };
   const o = d.opt || {}; n.opt = { sw: !!o.sw, be: ['text', 'nummern', 'linien'].includes(o.be) ? o.be : 'text', st: ['name', 'formel', 'beides'].includes(o.st) ? o.st : 'name', zst: o.zst !== false, gitter: o.gitter !== false };
   for (const i of d.items) {
@@ -168,7 +169,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaK
 $('eig').addEventListener('input', e => { if (e.target.type == 'range' || /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type != 'checkbox') eigenschaft(e, false); }); $('eig').addEventListener('change', e => eigenschaft(e, true));
 $('eig').addEventListener('click', e => { const t = e.target.closest('[data-tu]')?.dataset.tu; if (t) { TU[t](); merke(); alles(); } });
 $('undo').onclick = rueck; $('redo').onclick = vor; $('zp').onclick = () => zoom(1.25); $('zm').onclick = () => zoom(.8); $('zf').onclick = einpassen;
-for (const m of ['schlauch', 'kabel']) $(m).onclick = () => { modus = modus == m ? null : m; faden = null; if (modus) melde(m == 'kabel' ? 'Zwei Pole nacheinander antippen.' : 'Zwei Schlauchanschlüsse nacheinander antippen.'); knoepfe(); male(); };
+for (const m of ['schlauch', 'kabel']) $(m).onclick = () => { modus = modus == m ? null : m; faden = null; if (modus) melde(m == 'kabel' ? 'Zwei Pole, Elektroden oder Drähte nacheinander antippen.' : 'Zwei Schlauchanschlüsse nacheinander antippen.'); knoepfe(); male(); };
 $('sw').onchange = e => { S.opt.sw = e.target.value == 'sw'; merke(); alles(); bibliothek(); }; $('be').onchange = e => { S.opt.be = e.target.value; merke(); alles(); };
 $('titel').oninput = e => { S.name = e.target.value; }; $('titel').onchange = merke;
 $('neu').onclick = () => { const o = S.opt; S = leer(); S.opt = o; cache.clear(); wahlIds.clear(); merke(); alles(); melde('Neue Zeichnung. Mit „Rückgängig“ holst du die alte zurück.'); };
@@ -190,6 +191,8 @@ addEventListener('keydown', e => {
   else if (k == 'delete' || k == 'backspace') { e.preventDefault(); loesche(); } else if (k == 'escape') { modus = null; faden = null; wahlIds.clear(); alles(); }
   else if (k.startsWith('arrow') && wahlIds.size && e.target.type != 'range') { e.preventDefault(); const d = e.shiftKey ? 10 : 1, z = startZug(wahlIds, [0, 0]); for (const id of z.bew) { const i = it(id); if (i.x == null) continue; if (i.par && !z.bew.has(i.par.id)) i.par = null; i.x += k == 'arrowright' ? d : k == 'arrowleft' ? -d : 0; i.y += k == 'arrowdown' ? d : k == 'arrowup' ? -d : 0; } merke(); alles(); }
 });
-let gross = [0, 0]; const ro = new ResizeObserver(() => { const b = cv.getBoundingClientRect(); if (!b.width) return; if (!gross[0]) einpassen(); else { sicht.x += (b.width - gross[0]) / 2; sicht.y += (b.height - gross[1]) / 2; spaeter(); } gross = [b.width, b.height]; }); ro.observe(cv);
+let gross = [0, 0]; const ro = new ResizeObserver(() => { const b = cv.getBoundingClientRect(); if (!b.width) return; if (!gross[0]) einpassen(); else if (Math.abs(b.width - gross[0]) > 1) { sicht.x += (b.width - gross[0]) / 2; sicht.y += (b.height - gross[1]) / 2; spaeter(); }
+  else if (b.height < gross[1]) { // Einstellungen klappen unten auf: Zeichnung bleibt stehen, Ausgewähltes bleibt sichtbar
+    const l = [...wahlIds].map(it).filter(i => i && istDing(i)); if (l.length) { const q = huelle(l.flatMap(ecken)), oben = q[1] * sicht.z + sicht.y, unten = q[3] * sicht.z + sicht.y, d = Math.min(unten - b.height + 60, oben - 20); if (d > 0) { sicht.y -= d; spaeter(); } } } gross = [b.width, b.height]; }); ro.observe(cv);
 function start(d) { const alt = d?.S || ls.get('stand'); if (alt?.items?.length && oeffneDaten(JSON.stringify(alt))) { vergangen = []; } else { vorlageLaden('CO₂-Nachweis mit Kalkwasser'); zuletzt = JSON.stringify(S); alles(); einpassen(); } bibliothek(); knoepfe(); }
 window.claude?.hot?.snapshot?.(() => ({ S })); if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);

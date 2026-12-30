@@ -23,14 +23,22 @@ function setze(k) { // Kind an seinem Elternteil ausrichten
   k.r = norm(e.r + k.par.dr); const z = punkt(e, pa, k.par.t), w = punkt(k, ca, k.par.ct); k.x += z[0] - w[0]; k.y += z[1] - w[1];
 }
 function folge(i, tiefe = 0) { if (tiefe > 40) return; for (const k of kinder(i)) { setze(k); folge(k, tiefe + 1); } }
+const krokWeite = w => w <= 12 ? f1(w) : 0; // breite Bleche greift die Klemme von vorn, also geschlossen
+/* Richtung, in der eine Krokodilklemme absteht: quer zum Stab, an dessen Enden auch längs */
+function klemmRichtung(e, pa, t, v) {
+  if (!pa.zu) return null; const a = punkt(e, pa, 0), b = punkt(e, pa, 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], K = [[-x[1], x[0]], [x[1], -x[0]]];
+  if (t * l < 9) K.push([-x[0], -x[1]]); if ((1 - t) * l < 9) K.push(x);
+  return K.reduce((p, q) => q[0] * v[0] + q[1] * v[1] > p[0] * v[0] + p[1] * v[1] + .01 ? q : p);
+}
 function weiteAnpassen(k, ca, pa, e) { if (!pa.w) return; const quer = Math.abs(Math.sin(pa.a * RAD)) > .7 || pa.t == 'griff', w = pa.w * (quer ? e.sx : e.sy) / k.sx; if (ca.t == 'stopf' && ca.id == 'u' && 'w' in k.p) k.p.w = f1(w); if (ca.t == 'backe' && 'jw' in k.p) k.p.jw = f1(w); }
 function verbinde(k, cp, e, pp, t = 0, ct = 0) {
   const ca = anschluss(k, cp), pa = anschluss(e, pp);
   if (!FREI[ca.t]) { let r = norm(wWinkel(e, pa.a) + 180 - wWinkel(k, ca.a)); if (ca.bi && Math.abs(r) > 90) r = norm(r + 180); k.r = norm(k.r + r); }
   if (pa.t == 'griff' && pa.w == null) pa.w = 20;
   if (ca.t == 'backe' || ca.t == 'stopf') weiteAnpassen(k, ca, pa, e);
+  if (k.k == 'krok' && ca.t == 'backe') { const q = Math.cos(k.r * RAD) * k.f, s = Math.sin(k.r * RAD) * k.f, d = klemmRichtung(e, pa, t, [q, s]); k.p.jw = krokWeite(k.p.jw * k.sy); if (d) k.r = norm(Math.atan2(d[1], d[0]) / RAD + (k.f < 0 ? 180 : 0)); }
   if (ca.t == 'hals' && pa.id == 'u' && 'w' in e.p && ca.w) e.p.w = f1(ca.w * k.sx / e.sx);
-  if (ca.t == 'griff' && 'jw' in e.p && ca.w) e.p.jw = f1(ca.w * k.sx / e.sx);
+  if (ca.t == 'griff' && 'jw' in e.p && ca.w) e.p.jw = e.k == 'krok' ? krokWeite(ca.w) : f1(ca.w * k.sx / e.sx);
   k.par = { id: e.id, cp, pp, t, ct, dr: norm(k.r - e.r) }; setze(k);
 }
 const belegt = (i, pid, ausser) => S.items.some(k => !ausser.has(k.id) && ((k.par && ((k.par.id == i.id && k.par.pp == pid) || (k.id == i.id && k.par.cp == pid))) || (k.k == 'schlauch' && [k.a, k.b].some(e => e.i == i.id && e.p == pid))));
@@ -65,21 +73,27 @@ function zeichne(i, sw = S.opt.sw) {
   const n = { key, o: g.o, h: g.h, box: huelle(g.pts.length ? g.pts : [[0, 0]]), marken: g.marken, mst: g.mst, guss: g.guss, spiegel: g.spiegel, pts: g.pts, innen: g.innen }; cache.set(i.id, n); return n;
 }
 const trafo = i => `translate(${f1(i.x)} ${f1(i.y)}) rotate(${f1(i.r)}) scale(${i.f} 1)`;
-function endpunkt(e) { const i = e.i && it(e.i), a = i && anschluss(i, e.p); if (!a) return { q: [e.x || 0, e.y || 0], d: null }; const w = wWinkel(i, a.a) * RAD; return { q: punkt(i, a), d: [Math.cos(w), Math.sin(w)] }; }
-function schlauchWeg(s) {
-  const a = endpunkt(s.a), b = endpunkt(s.b), dx = b.q[0] - a.q[0], dy = b.q[1] - a.q[1], l = Math.hypot(dx, dy) || 1, k = Math.min(150, Math.max(16, l * .45)), u = [dx / l, dy / l];
+function endpunkt(e, ander) { const i = e.i && it(e.i), a = i && anschluss(i, e.p); if (!a) return { q: i ? [i.x, i.y] : [e.x || 0, e.y || 0], d: null }; if (a.t == 'griff') { const q = punkt(i, a, e.t || 0), o = ander ? endpunkt(ander).q : [q[0], q[1] + 1]; return { q, d: klemmRichtung(i, a, e.t || 0, [o[0] - q[0], o[1] - q[1]]), w: krokWeite((a.w || 0) * (i.sx + i.sy) / 2) }; } const w = wWinkel(i, a.a) * RAD; return { q: punkt(i, a), d: [Math.cos(w), Math.sin(w)] }; }
+const hatKrok = (s, e) => s.art == 'kabel' && s.enden == 'krok' && !(e.i && it(e.i)?.k == 'krok');
+function schlauchWeg(s) { // Krokodilklemmen stehen gerade ab, der Draht beginnt erst hinter dem Griff
+  const a = endpunkt(s.a, s.b), b = endpunkt(s.b, s.a), A0 = a.q, B0 = b.q, L = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]) || 1, e = [(B0[0] - A0[0]) / L, (B0[1] - A0[1]) / L], ka = hatKrok(s, s.a), kb = hatKrok(s, s.b);
+  if (ka) { a.d ||= e; a.q = [A0[0] + a.d[0] * 30, A0[1] + a.d[1] * 30]; } if (kb) { b.d ||= [-e[0], -e[1]]; b.q = [B0[0] + b.d[0] * 30, B0[1] + b.d[1] * 30]; }
+  const o = schlauchBogen(s, a, b); o.innen = o.w; o.w = [...(ka ? [A0] : []), ...o.w, ...(kb ? [B0] : [])]; return o;
+}
+function schlauchBogen(s, a, b) {
+  const dx = b.q[0] - a.q[0], dy = b.q[1] - a.q[1], l = Math.hypot(dx, dy) || 1, k = Math.min(150, Math.max(16, l * .45)), u = [dx / l, dy / l];
   const da = a.d || u, db = b.d || [-u[0], -u[1]], P = (q, d, m) => [q[0] + d[0] * m, q[1] + d[1] * m];
   const w = bez(a.q, P(a.q, da, k), P(b.q, db, k), b.q, 40), m0 = w[20]; if (!s.m) return { w, m: m0, m0 };
   const m = [m0[0] + s.m[0], m0[1] + s.m[1]], t = l * .25; return { w: [...bez(a.q, P(a.q, da, k * .7), P(m, u, -t), m, 26), ...bez(m, P(m, u, t), P(b.q, db, k * .7), b.q, 26)], m, m0 };
 }
 const DRAHTF = { rot: '#d22c2c', blau: '#1c56c4', schwarz: '#22303c', gruen: '#2e8f4e' };
 function schlauchSvg(s, sw) {
-  const { w } = schlauchWeg(s), d = pfad(w), st = (c, b) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${b}" stroke-linecap="butt" stroke-linejoin="round"/>`;
+  const { w, innen } = schlauchWeg(s), d = pfad(innen), st = (c, b) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${b}" stroke-linecap="butt" stroke-linejoin="round"/>`;
   const dn = s.dn == 'duenn' ? [6, 3.4] : s.dn == 'dick' ? [16, 12] : [11, 7.6], kf = DRAHTF[s.farbe] || '#22303c';
-  const krok = (q, v) => { const l = Math.hypot(v[0], v[1]) || 1, c = v[0] / l, n = v[1] / l, P = (a, b) => [q[0] + a * c - b * n, q[1] + a * n + b * c]; return `<path d="${pfad([P(-3, 0), P(12, -4.5), P(12, 4.5)], 1)}" fill="${sw ? '#fff' : '#c4ccd4'}" stroke="#33485c" stroke-width="1.1"/><path d="${pfad([P(10, -4.5), P(28, -3.5), P(28, 3.5), P(10, 4.5)], 1)}" fill="${sw ? '#bbb' : kf}" stroke="#33485c" stroke-width="1.1"/>`; };
+  const krok = (e, q, v) => { if (e.i && it(e.i)?.k == 'krok') return ''; const l = Math.hypot(v[0], v[1]) || 1, c = v[0] / l, n = v[1] / l, P = ([a, b]) => [q[0] + a * c - b * n, q[1] + a * n + b * c], K = krokForm(endpunkt(e).w || 0), z = (p, f, w = 1.1, x = '') => `<path d="${pfad(p.map(P), !x)}" fill="${f}" stroke="#33485c" stroke-width="${w}"${x}/>`, m = sw ? '#fff' : '#c4ccd4'; return z(K.o, m) + z(K.u, m) + K.zahn.map(p => z(p, 'none', 1.3, ' stroke-dasharray="1.2 1.8"')).join('') + z(K.griff.map(p => [p[0] > 20 ? 32 : p[0], p[1]]), sw ? '#bbb' : kf); };
   let o = s.art == 'kabel' ? st(sw ? '#000' : kf, 2.6) : st(sw ? '#000' : { rot: '#7a4a3b', klar: '#6c8496', schwarz: '#22303c', gelb: '#a5822a', gruen: '#3a7a48' }[s.farbe] || '#7a4a3b', dn[0]) + st(sw ? '#fff' : { rot: '#c9705c', klar: '#eef6fa', schwarz: '#4b5660', gelb: '#f0d98a', gruen: '#9fd3a8' }[s.farbe] || '#c9705c', dn[1]);
-  if (s.art == 'kabel' && s.enden == 'krok') { const e = w.length - 1; o += krok(w[0], [w[3][0] - w[0][0], w[3][1] - w[0][1]]) + krok(w[e], [w[e - 3][0] - w[e][0], w[e - 3][1] - w[e][1]]); }
-  return { o, h: `<path d="${d}" fill="none" stroke="#000" stroke-width="18"/>`, w };
+  if (s.art == 'kabel' && s.enden == 'krok') { const e = w.length - 1; o += krok(s.a, w[0], [w[1][0] - w[0][0], w[1][1] - w[0][1]]) + krok(s.b, w[e], [w[e - 1][0] - w[e][0], w[e - 1][1] - w[e][1]]); }
+  return { o, h: `<path d="${pfad(w)}" fill="none" stroke="#000" stroke-width="18"/>`, w };
 }
 function zielpunkt(l) { if (!l.z) return null; if (!l.z.i) return [l.z.x, l.z.y]; const i = it(l.z.i); return i ? welt(i, l.z.x, l.z.y) : null; }
 const etiketten = () => S.items.filter(i => i.k == 'etikett');
@@ -214,7 +228,9 @@ const zuWelt = (x, y) => { const b = $('cv').getBoundingClientRect(); return [(x
 function zoom(f, x, y) { const b = $('cv').getBoundingClientRect(); x = x == null ? b.width / 2 : x - b.left; y = y == null ? b.height / 2 : y - b.top; const z = Math.max(.15, Math.min(6, sicht.z * f)), k = z / sicht.z; sicht = { x: x - (x - sicht.x) * k, y: y - (y - sicht.y) * k, z }; spaeter(); }
 function allesBox() { const p = []; for (const i of S.items) { if (istDing(i)) p.push(...ecken(i)); else if (i.k == 'schlauch') p.push(...schlauchWeg(i).w); else { const b = etikettSvg(i).box; p.push([b[0], b[1]], [b[2], b[3]]); } } return p.length ? huelle(p) : [-200, -200, 200, 200]; }
 function einpassen() { const b = $('cv').getBoundingClientRect(), q = allesBox(), z = Math.min(1.6, (b.width - 50) / (q[2] - q[0]), (b.height - 50) / (q[3] - q[1])); sicht = { z: Math.max(.15, z), x: 0, y: 0 }; sicht.x = b.width / 2 - (q[0] + q[2]) / 2 * sicht.z; sicht.y = b.height / 2 - (q[1] + q[3]) / 2 * sicht.z; male(); }
-function naechstesEnde(q, art, ausser) { let b = null, R = 30 / sicht.z; for (const i of S.items) if (istDing(i)) for (const a of AN(def(i), i.p)) if (a.t == (art == 'kabel' ? 'pol' : 'ende')) { const w = punkt(i, a), d = Math.hypot(w[0] - q[0], w[1] - q[1]); if (d < R && !(ausser && ausser.i == i.id && ausser.p == a.id)) { R = d; b = { i: i.id, p: a.id }; } } return b; }
+function naechstesEnde(q, art, ausser) { let b = null, R = 30 / sicht.z; for (const i of S.items) if (istDing(i)) for (const a of AN(def(i), i.p)) if (a.t == (art == 'kabel' ? 'pol' : 'ende')) { const w = punkt(i, a), d = Math.hypot(w[0] - q[0], w[1] - q[1]); if (d < R && !(ausser && ausser.i == i.id && ausser.p == a.id)) { R = d; b = { i: i.id, p: a.id }; } }
+  if (art == 'kabel' && !b) for (const i of S.items) if (istDing(i) && LEITER.has(i.k)) { const a = anschluss(i, 'g'); if (!a || (ausser && ausser.i == i.id)) continue; const t = lot(i, a, q), w = punkt(i, a, t), d = Math.hypot(w[0] - q[0], w[1] - q[1]); if (d < R) { R = d; b = { i: i.id, p: 'g', t: Math.round(t * 1000) / 1000 }; } }
+  return b; }
 function startZug(ids, q) { // ids: angefasste Dinge; Angeschlossenes kommt mit
   const bew = new Set(); for (const id of ids) { const i = it(id); if (istDing(i)) sippe(i, bew); else bew.add(id); }
   for (const i of S.items) if (i.k == 'etikett' && i.z?.i && bew.has(i.z.i)) bew.add(i.id);
@@ -244,7 +260,7 @@ function runter(e) {
 }
 function schlauchFang(s) { if (s?.k != 'schlauch') return; for (const e of ['a', 'b']) if (!s[e].i) { const n = naechstesEnde([s[e].x, s[e].y], s.art, s[e == 'a' ? 'b' : 'a']); if (n) s[e] = n; } }
 function neuerSchlauch(art, x, y) { const s = { id: S.n++, k: 'schlauch', art, farbe: 'rot', enden: art == 'kabel' ? 'krok' : '', a: { x: x - 55, y: y + 12 }, b: { x: x + 55, y: y - 12 }, m: null }; S.items.push(s); return s; }
-function fertigFaden() { const { a, b } = faden; const s = { id: S.n++, k: 'schlauch', art: modus, farbe: 'rot', a, b, m: null }; if (modus == 'kabel') { const i = a.i && it(a.i); s.farbe = [a, b].some(e => e.p == 'm') ? 'blau' : 'rot'; } S.items.push(s); wahlIds = new Set([s.id]); faden = null; merke(); alles(); }
+function fertigFaden() { const { a, b } = faden; const s = { id: S.n++, k: 'schlauch', art: modus, farbe: 'rot', a, b, m: null }; if (modus == 'kabel') { const i = a.i && it(a.i); s.farbe = [a, b].some(e => e.p == 'm') ? 'blau' : 'rot'; if ([a, b].some(e => e.p == 'g')) s.enden = 'krok'; } S.items.push(s); wahlIds = new Set([s.id]); faden = null; merke(); alles(); }
 function ziehen(e) {
   if (finger.has(e.pointerId)) finger.set(e.pointerId, [e.clientX, e.clientY]);
   if (kneif && finger.size == 2) { const [a, b] = [...finger.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; sicht.x += m[0] - kneif.m[0]; sicht.y += m[1] - kneif.m[1]; zoom(d / kneif.d, m[0], m[1]); kneif = { d, m }; return; }
@@ -270,7 +286,7 @@ function ziehen(e) {
   spaeter();
 }
 function hoch(e) {
-  finger.delete(e.pointerId); if (finger.size < 2) kneif = null;
+  finger.delete(e.pointerId); if (finger.size < 2) kneif = null; feldZeigen();
   if (faden) { const q = zuWelt(e.clientX, e.clientY); if (Math.hypot(q[0] - faden.s[0], q[1] - faden.s[1]) * sicht.z > 25) fertigFaden(); return; }
   const z = zeiger; zeiger = null; if (z?.bewegt && z.art == 'zug' && z.ids.length == 1) schlauchFang(it(z.ids[0])); if (z?.bewegt) { merke(); inspektor(); } if (z?.art == 'auswahl') inspektor(); spaeter();
 }
